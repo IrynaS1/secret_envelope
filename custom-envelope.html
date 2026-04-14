@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Секретный конверт</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50, #1a1a2e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .envelope-container {
+            background: linear-gradient(145deg, #fff5e6, #ffe0c4);
+            border-radius: 32px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .envelope-container:hover {
+            transform: scale(1.02);
+        }
+
+        .envelope-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h3 {
+            color: #8b5e3c;
+            margin-bottom: 10px;
+        }
+
+        .instruction {
+            color: #a0714a;
+            font-size: 14px;
+        }
+
+        .revealed-content {
+            display: none;
+        }
+
+        .revealed {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .prize-badge {
+            background: linear-gradient(135deg, #ffd89b, #c7e9fb);
+            border-radius: 20px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .prize-value {
+            font-size: 48px;
+            font-weight: 800;
+            color: #ff6b6b;
+        }
+
+        .promo-large {
+            font-size: 28px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .close-btn {
+            background: #ccc;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="envelope-container" id="envelope">
+        <div class="envelope-icon">✉️</div>
+        <h3>У вас секретное письмо!</h3>
+        <p class="instruction">Нажмите, чтобы открыть ✨</p>
+    </div>
+
+    <div class="envelope-container revealed-content" id="revealedContent" style="display:none; cursor:default">
+        <div class="prize-badge">
+            <div style="font-size: 48px;">🎉</div>
+            <h3>Поздравляем!</h3>
+            <div class="prize-value">Скидка 40%</div>
+            <div>на любой товар</div>
+            <div class="promo-large" id="promoDisplay">SECRET40</div>
+            <button id="copyPromoBtn">📋 Скопировать промокод</button>
+            <button id="usePromoBtn">🛒 Перейти к покупкам</button>
+        </div>
+        <button id="closeBtn" class="close-btn">✕ Закрыть</button>
+    </div>
+
+    <script>
+        const promoCode = 'SECRET40';
+        let isRevealed = false;
+
+        function sendToPlatform(eventType, data) {
+            if (window.AdBooster?.sendEvent) {
+                window.AdBooster.sendEvent({ type: eventType, data });
+            }
+            window.parent.postMessage({ type: eventType, data }, '*');
+        }
+
+        function revealPrize() {
+            if (isRevealed) return;
+            isRevealed = true;
+            
+            document.getElementById('envelope').style.display = 'none';
+            const revealedDiv = document.getElementById('revealedContent');
+            revealedDiv.style.display = 'block';
+            revealedDiv.classList.add('revealed');
+            
+            sendToPlatform('ENVELOPE_OPEN', { promoCode });
+        }
+
+        document.getElementById('envelope').addEventListener('click', revealPrize);
+        
+        document.getElementById('copyPromoBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(promoCode);
+            const btn = document.getElementById('copyPromoBtn');
+            btn.textContent = '✅ Скопировано!';
+            setTimeout(() => {
+                btn.textContent = '📋 Скопировать промокод';
+            }, 1500);
+            sendToPlatform('COPY_PROMO', { promo: promoCode });
+        });
+        
+        document.getElementById('usePromoBtn').addEventListener('click', () => {
+            sendToPlatform('USE_PROMO', { promo: promoCode });
+        });
+        
+        document.getElementById('closeBtn').addEventListener('click', () => {
+            sendToPlatform('POPUP_CLOSE', {});
+        });
+        
+        function notifyReady() {
+            if (window.AdBooster?.ready) window.AdBooster.ready();
+            window.parent.postMessage({ type: 'POPUP_READY' }, '*');
+        }
+        
+        notifyReady();
+    </script>
+</body>
+</html>
